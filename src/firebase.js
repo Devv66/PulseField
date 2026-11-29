@@ -105,8 +105,15 @@ export class PulseFieldFirebase {
     try {
       assertAppCheckAttestation(await getAppCheckToken(this.appCheck, true));
     } catch (error) {
+      // Preserve the SDK's actionable error code/message in the UI. The outer
+      // bootstrap intentionally reports only error.message; hiding the cause
+      // made App Check failures impossible to diagnose from production.
+      const causeCode = typeof error?.code === 'string' ? error.code : 'unknown';
+      const causeMessage = typeof error?.message === 'string'
+        ? error.message.replace(/[\\r\\n]+/g, ' ').slice(0, 240)
+        : 'No SDK error message was provided';
       throw new Error(
-        'Firebase App Check attestation failed. Verify the reCAPTCHA Enterprise website key, key type, and allowed production domain in the Firebase/Google Cloud project',
+        `Firebase App Check attestation failed [${causeCode}]: ${causeMessage}`,
         { cause: error },
       );
     }
