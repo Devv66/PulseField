@@ -183,6 +183,8 @@ h1.w-in .w{opacity:1;transform:none}
  .reel-heart,.reel-trail,.reel-ticker{display:none!important}
  h1 .w,.case,.queue li{opacity:1;transform:none;animation:none;transition:none}
 }
+@keyframes wForce{to{opacity:1;transform:none}}
+h1 .w{animation:wForce .01s linear 2.6s forwards}
 </style>
 </head>
 <body data-scene="hero">
@@ -624,7 +626,7 @@ if(h1){
     }
   });
   h1.querySelectorAll(".w").forEach(function(w,i){w.style.transitionDelay=(i*70)+"ms";});
-  requestAnimationFrame(function(){requestAnimationFrame(function(){h1.classList.add("w-in");});});
+  setTimeout(function(){h1.classList.add("w-in");},60);
 }
 
 var hero=document.querySelector(".hero"),tickerTrack=null,tickerX=0;
