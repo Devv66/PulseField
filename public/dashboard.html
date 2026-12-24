@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>PulseField — Field Triage Board</title>
+<style>
+:root{--bg:#171310;--panel:#211a15;--panel2:#2a211a;--line:#3d2f24;--ink:#f4ece2;--mut:#b8a48d;--sand:#e8b25c;--clay:#e07a4a;--sage:#9dbb7a;--sky:#7fb3c8}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,sans-serif;
+background:radial-gradient(900px 420px at 12% -8%,#3a2a18 0,transparent 60%),radial-gradient(700px 380px at 100% 0,#22301c 0,transparent 55%),var(--bg)}
+.wrap{max-width:1220px;margin:0 auto;padding:28px 26px 64px}
+header{display:flex;flex-wrap:wrap;gap:18px;align-items:end;justify-content:space-between}
+h1{font-size:32px;margin:0;letter-spacing:-.02em}h1 span{color:var(--sand)}
+.lede{color:var(--mut);margin:6px 0 0;max-width:680px}
+.status{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 16px;text-align:right}
+.status b{font-variant-numeric:tabular-nums;font-size:20px}.status small{display:block;color:var(--mut)}
+.dotlive{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--sage);margin-right:7px;animation:blink 2.2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.badge{display:inline-block;border:1px solid #54401f;color:var(--sand);background:#2a2010;border-radius:999px;padding:3px 11px;font-size:12px;margin:16px 0 20px}
+.wave{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.wave h2,.panel h2{font-size:16px;margin:0}.hint{color:var(--mut);font-size:13px;margin:4px 0 12px}
+canvas{width:100%;height:150px;display:block}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;transition:.3s}
+.stat:hover{transform:translateY(-3px);border-color:#57432c}
+.stat small{color:var(--mut);text-transform:uppercase;letter-spacing:.1em;font-size:11px}
+.stat .num{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums}
+.stat p{color:var(--mut);margin:2px 0 0;font-size:13px}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+.col{background:rgba(33,26,21,.75);border:1px solid var(--line);border-radius:18px;padding:16px;min-height:300px}
+.col h3{margin:0 0 2px;font-size:14px;letter-spacing:.06em;text-transform:uppercase}
+.col .count{color:var(--mut);font-size:12.5px;margin-bottom:12px}
+.pcard{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--sand);border-radius:12px;padding:12px 14px;margin-bottom:10px;animation:arrive .5s ease both;transition:.3s}
+.pcard:hover{transform:translateX(3px)}
+.pcard.urgent{border-left-color:var(--clay)}.pcard.ready{border-left-color:var(--sage)}
+.pcard b{display:block}.pcard span{color:var(--mut);font-size:12.5px}
+@keyframes arrive{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:22px}
+.mesh{display:flex;flex-wrap:wrap;gap:10px}
+.node{border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;background:var(--panel2);transition:.4s}
+.node.sync{border-color:var(--sage);color:var(--sage)}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+.cols ul{margin:8px 0 0;padding-left:18px;color:var(--mut);font-size:13.5px}
+footer{color:var(--mut);font-size:12.5px;margin-top:30px;border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:900px){.stats,.board,.cols{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.stats,.board,.cols{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Pulse<span>Field</span> triage board</h1>
+    <p class="lede">Offline-first field triage: who is waiting, who is stabilising, and who is ready to move — designed to keep working when the network does not.</p>
+  </div>
+  <div class="status"><small><span class="dotlive"></span>Device clock</small><b id="clock">--:--:--</b><small id="date"></small></div>
+</header>
+<span class="badge">Demonstration board — simulated cases, not live patient data</span>
+
+<section class="wave">
+  <h2>Field pulse</h2>
+  <p class="hint">A living rhythm strip for the board. It visualises activity in this preview; it is not a medical monitor.</p>
+  <canvas id="wave" width="1160" height="150" aria-label="Animated pulse waveform"></canvas>
+</section>
+
+<div class="stats">
+  <div class="stat"><small>Waiting</small><div class="num" data-count="18">0</div><p>Cases awaiting first assessment.</p></div>
+  <div class="stat"><small>Stabilising</small><div class="num" data-count="11">0</div><p>Under active field care.</p></div>
+  <div class="stat"><small>Ready to move</small><div class="num" data-count="7">0</div><p>Cleared for transport handover.</p></div>
+  <div class="stat"><small>Queued offline</small><div class="num" data-count="23">0</div><p>Records waiting to sync when a link returns.</p></div>
+</div>
+
+<section class="board" aria-label="Triage columns">
+  <div class="col"><h3>Waiting</h3><div class="count" id="c-wait"></div><div id="col-wait"></div></div>
+  <div class="col"><h3>Stabilising</h3><div class="count" id="c-stab"></div><div id="col-stab"></div></div>
+  <div class="col"><h3>Ready to move</h3><div class="count" id="c-move"></div><div id="col-move"></div></div>
+</section>
+
+<section class="panel">
+  <h2>Sync mesh</h2>
+  <p class="hint">Devices reconcile opportunistically. In this preview, nodes light up as a simulated sync round reaches them.</p>
+  <div class="mesh" id="mesh"></div>
+  <div class="cols">
+    <div><b>Offline by design</b><ul><li>Board works with no connection</li><li>Records queue locally and sync later</li><li>No case is lost to a dead zone</li></ul></div>
+    <div><b>Privacy</b><ul><li>This preview stores nothing and sends nothing</li><li>Content Security Policy blocks all network calls</li><li>Simulated cases only — no real identities</li></ul></div>
+    <div><b>Security</b><ul><li>Single self-contained file, no trackers</li><li>No cookies, no local storage writes</li><li>Closing the tab discards the board</li></ul></div>
+  </div>
+</section>
+<footer>PulseField — field triage board preview. Figures and cases on this page are simulated for demonstration.</footer>
+</div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+function tick(){const d=new Date();$("#clock").textContent=d.toLocaleTimeString([],{hour12:false});
+$("#date").textContent=d.toLocaleDateString([],{weekday:"long",day:"numeric",month:"long"});}
+tick();setInterval(tick,1000);
+$$("[data-count]").forEach(el=>{const end=+el.dataset.count,t0=performance.now();
+(function step(t){const p=Math.min(1,(t-t0)/1400);el.textContent=Math.round(end*(1-Math.pow(1-p,3)));
+if(p<1)requestAnimationFrame(step);})(t0);});
+const cv=$("#wave"),ctx=cv.getContext("2d");let phase=0;
+function draw(){const w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);
+ctx.strokeStyle="rgba(232,178,92,.14)";ctx.lineWidth=1;
+for(let x=0;x<w;x+=58){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+ctx.beginPath();ctx.lineWidth=2.6;ctx.strokeStyle="#e8b25c";
+ctx.shadowColor="rgba(232,178,92,.65)";ctx.shadowBlur=12;
+for(let x=0;x<=w;x+=3){const t=(x/w)*Math.PI*10+phase;
+const spike=Math.pow(Math.max(0,Math.sin(t)),18)*52;
+const y=h/2-Math.sin(t*1.0)*9-spike+Math.sin(t*3.1)*3;
+x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}
+ctx.stroke();phase+=0.045;requestAnimationFrame(draw);}
+draw();
+const cases={
+wait:[["Case A-114","Breathing difficulty","urgent"],["Case A-117","Minor limb injury",""],
+["Case A-121","Fever, stable vitals",""],["Case A-124","Dehydration suspected",""]],
+stab:[["Case B-208","Fluids started, responding",""],["Case B-211","Wound dressed, monitored",""],
+["Case B-215","Oxygen support in place","urgent"]],
+move:[["Case C-309","Handover note complete","ready"],["Case C-312","Transport confirmed","ready"],
+["Case C-316","Escort assigned","ready"]]};
+function render(id,list,countId){const box=$(id);box.textContent="";
+list.forEach(([t,s,k])=>{const d=document.createElement("div");d.className="pcard "+k;
+const b=document.createElement("b");b.textContent=t;const sp=document.createElement("span");sp.textContent=s;
+d.append(b,sp);box.append(d);});$(countId).textContent=list.length+" simulated cases";}
+render("#col-wait",cases.wait,"#c-wait");render("#col-stab",cases.stab,"#c-stab");render("#col-move",cases.move,"#c-move");
+const mesh=$("#mesh"),names=["Team lead tablet","Medic phone 1","Medic phone 2","Transport unit","Base station","Relay node"];
+const nodes=names.map(n=>{const s=document.createElement("span");s.className="node";s.textContent=n;mesh.append(s);return s;});
+let ni=0;function syncRound(){nodes.forEach((n,i)=>n.classList.toggle("sync",i<=ni%nodes.length));ni++;}
+syncRound();setInterval(syncRound,1500);
+</script>
+</body>
+</html>
