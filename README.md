@@ -2,6 +2,14 @@
 
 > **The field tool that still works before the network does.**
 
+Live dashboard (no sign-up, simulated demonstration data, labelled as such):
+https://pulsefield-omega.vercel.app/dashboard.html
+Demo video: https://youtu.be/2BhcftmGaI8
+
+Submitted to Google #BuildHybridAI 2026. The results came in on 2026-12-22
+and PulseField did not win; it is kept live as a portfolio piece and no
+winner claim is made anywhere in this repository.
+
 **PulseField** is an offline-first incident triage and emergency handoff web app built for **Google #BuildHybridAI 2026**. It always runs a transparent, deterministic local safety screen first; then, when Firebase is connected, it uses **Firebase AI Logic hybrid inference** to prefer **Gemini Nano on-device** in Chrome Desktop and seamlessly fall back to a Gemini cloud model when on-device inference is unavailable.
 
 <p align="center">
@@ -151,7 +159,7 @@ firebase remoteconfig:versions:list
 ## Validate
 
 ```bash
-npm test        # deterministic safety, parsing, privacy and export tests
+npm test        # 26 tests: deterministic safety, parsing, privacy, export, service worker (run npm install first)
 npm run build   # production Vite build
 npm run check   # both
 ```
@@ -174,6 +182,8 @@ src/
   firebase.js       App Check, Auth, Firestore cache, Remote Config, AI Logic
   styles.css        Responsive visual system
 public/
+  dashboard.html    Self-contained field triage board (simulated data, labelled)
+
   sw.js             Offline app-shell service worker
   manifest.webmanifest
 firestore.rules     Owner-only Firestore security model
