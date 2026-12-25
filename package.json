@@ -12,7 +12,8 @@
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --test tests/*.test.mjs",
-    "check": "npm run test && npm run build"
+    "check": "npm run test && npm run build",
+    "eval": "node eval.mjs"
   },
   "dependencies": {
     "firebase": "12.19.0"
@@ -23,6 +24,12 @@
   "overrides": {
     "@grpc/grpc-js": "1.14.7"
   },
-  "keywords": ["firebase-ai-logic", "hybrid-inference", "gemini-nano", "disaster-response", "offline-first"],
+  "keywords": [
+    "firebase-ai-logic",
+    "hybrid-inference",
+    "gemini-nano",
+    "disaster-response",
+    "offline-first"
+  ],
   "license": "Apache-2.0"
 }

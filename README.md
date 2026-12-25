@@ -159,6 +159,7 @@ firebase remoteconfig:versions:list
 ## Validate
 
 ```bash
+npm run eval    # 31 synthetic labelled cases, currently 28/31 (see EVALUATION.md; exits 1 while hard cases fail)
 npm test        # 26 tests: deterministic safety, parsing, privacy, export, service worker (run npm install first)
 npm run build   # production Vite build
 npm run check   # both
@@ -200,6 +201,16 @@ tests/              Node native test suite
 | **Chrome Desktop with Nano ready** | `ON-DEVICE · GEMINI NANO` badge after a live Firebase AI Logic call |
 | **No Nano but online** | `CLOUD · FIREBASE AI LOGIC` badge after automatic hybrid fallback |
 | **Remote incident policy change** | Remote Config selects a cloud model or sets `ai_enabled=false` without redeploying |
+
+## Measured check (synthetic, not a clinical claim)
+
+`node eval.mjs` runs 31 author-written, hand-labelled cases against the
+deterministic local safety engine: escalation level 20/23, vitals
+extraction 4/4, cloud redaction 4/4, total 28/31. The three failures are
+kept visible in [EVALUATION.md](EVALUATION.md): no negation handling
+("no chest pain" still escalates) and one missed paraphrase. No real
+patient or responder data is involved and no real-user testing has been
+done; these numbers are a behaviour check, not clinical accuracy.
 
 ## Open source
 
