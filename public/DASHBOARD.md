@@ -16,3 +16,12 @@ ticker, parallax ghost type, magnetic tilt cards) was removed. What remains
 is a single lightweight heartbeat canvas that pauses offscreen, a working
 simulated sync queue, ticking simulated vitals, and transform/opacity-only
 reveals with a butter easing curve.
+
+Motion polish (2026-12-25): staggered page-load hero reveal, scroll
+progress bar, staggered scroll reveals, count-up numbers (hero stats,
+board totals, eval score), light lerped card tilt on fine pointers,
+button sheen/press micro-interactions, nav active state, and a sync bar
+that draws by transform. All animation is transform/opacity with the
+cubic-bezier(.22,1,.36,1) easing, reduced-motion is respected, heavy
+pointer effects stay off small screens, and content remains readable
+without JavaScript. The heartbeat canvas was not made heavier.

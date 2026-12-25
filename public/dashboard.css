@@ -270,3 +270,81 @@ footer{
   *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
   .js .reveal{opacity:1;transform:none}
 }
+
+/* ---------- motion polish: butter layer (transform/opacity only) ---------- */
+#scroll-progress{
+  position:fixed;top:0;left:0;right:0;height:2px;z-index:60;
+  background:var(--accent);transform:scaleX(0);transform-origin:0 50%;
+  pointer-events:none;
+}
+/* page-load staggered hero reveal (CSS-only, completes even if JS fails) */
+@keyframes rise-in{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.hero-copy>*{animation:rise-in .85s var(--ease) backwards}
+.hero-copy>*:nth-child(1){animation-delay:.05s}
+.hero-copy>*:nth-child(2){animation-delay:.14s}
+.hero-copy>*:nth-child(3){animation-delay:.24s}
+.hero-copy>*:nth-child(4){animation-delay:.34s}
+.hero-copy>*:nth-child(5){animation-delay:.44s}
+.pulse-card{animation:rise-in .95s var(--ease) .3s backwards}
+.honest-banner{animation:rise-in .8s var(--ease) .55s backwards}
+.hero-stats>div{transition:transform .4s var(--ease)}
+.hero-stats>div:hover{transform:translateY(-3px)}
+/* nav active pill + brand micro */
+nav a{transition:color .3s var(--ease),background .3s var(--ease),transform .3s var(--ease)}
+nav a:hover{transform:translateY(-1px)}
+nav a.is-active{color:var(--ink);background:var(--surface);box-shadow:var(--shadow-sm)}
+.brand img{transition:transform .5s var(--ease)}
+.brand:hover img{transform:scale(1.08) rotate(-4deg)}
+.pill .dot{position:relative}
+.pill .dot::after{
+  content:"";position:absolute;inset:-4px;border-radius:50%;
+  border:1px solid rgba(220,138,3,.6);opacity:0;
+  animation:dot-ping 2.6s var(--ease) infinite;
+}
+@keyframes dot-ping{0%{opacity:.8;transform:scale(.55)}70%,100%{opacity:0;transform:scale(1.25)}}
+.col-head .dot{animation:dot-beat 1.9s var(--ease) infinite}
+@keyframes dot-beat{0%,100%{transform:scale(1)}18%{transform:scale(1.45)}36%{transform:scale(1)}54%{transform:scale(1.25)}}
+/* button sheen + press */
+.btn{position:relative;overflow:hidden}
+.btn::after{
+  content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);
+  transform:translateX(-140%) skewX(-18deg);pointer-events:none;
+  transition:transform .7s var(--ease);
+}
+.btn:hover::after{transform:translateX(340%) skewX(-18deg)}
+.btn:active{transform:translateY(0) scale(.975)}
+/* card lift + light tilt (tilt transform set by lerped rAF in dashboard.js) */
+.case.is-tilting,.stat.is-tilting,.pulse-card.is-tilting{will-change:transform}
+.stat,.vital{transition:transform .45s var(--ease),box-shadow .45s var(--ease),border-color .45s var(--ease)}
+.stat:hover,.vital:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);border-color:var(--line-strong)}
+.panel{transition:border-color .45s var(--ease),box-shadow .45s var(--ease)}
+.panel:hover{border-color:var(--line-strong)}
+/* queue + eval rows settle in, sync bar draws by transform */
+@keyframes row-in{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+.js .queue li{animation:row-in .55s var(--ease) backwards}
+.js .queue li:nth-child(2){animation-delay:.07s}
+.js .queue li:nth-child(3){animation-delay:.14s}
+.js .queue li:nth-child(4){animation-delay:.21s}
+.js .queue li:nth-child(5){animation-delay:.28s}
+.syncbar i{width:100%;transform:scaleX(0);transform-origin:0 50%;transition:transform 1.1s var(--ease)}
+.eval-breakdown li{transition:transform .35s var(--ease)}
+.eval-breakdown li:hover{transform:translateX(4px)}
+@keyframes num-pop{0%{transform:scale(1)}40%{transform:scale(1.14)}100%{transform:scale(1)}}
+.num.pop{animation:num-pop .45s var(--ease)}
+.bpm span{display:inline-block}
+/* reveal travel: richer on desktop, gentler on mobile */
+.js .reveal{transform:translateY(24px)}
+@media(max-width:600px){
+  .js .reveal{transform:translateY(12px)}
+  .hero-copy>*,.pulse-card,.honest-banner{animation-duration:.6s}
+  .btn::after{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-copy>*,.pulse-card,.honest-banner,.js .queue li,.num.pop{animation:none}
+  .pill .dot::after,.col-head .dot{animation:none}
+  #scroll-progress{display:none}
+}
+.case.is-tilting{transition:box-shadow .45s var(--ease)}
+.stat.is-tilting{transition:box-shadow .45s var(--ease),border-color .45s var(--ease)}
+.pulse-card{transition:box-shadow .5s var(--ease)}

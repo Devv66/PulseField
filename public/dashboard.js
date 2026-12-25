@@ -16,7 +16,10 @@
         if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
       });
     }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
-    revealEls.forEach(function (el) { io.observe(el); });
+    revealEls.forEach(function (el, i) {
+      el.style.transitionDelay = ((i % 3) * 0.07) + 's';
+      io.observe(el);
+    });
   }
 
   /* Heartbeat strip: one canvas, one rAF, paused offscreen or hidden.
@@ -187,9 +190,16 @@
       var total = queue.children.length;
       var done = queue.querySelectorAll('.st-done').length;
       var pct = Math.round(done / total * 100);
-      fill.style.width = pct + '%';
+      fill.style.transform = 'scaleX(' + (done / total) + ')';
       note.textContent = pct + "% of today's simulated changes synced (" + done + ' of ' + total + '); the rest wait safely on-device.';
-      if (queuedEl) queuedEl.textContent = total - done;
+      if (queuedEl && queuedEl.textContent !== String(total - done)) {
+        queuedEl.textContent = total - done;
+        if (!reduced) {
+          queuedEl.classList.remove('pop');
+          void queuedEl.offsetWidth;
+          queuedEl.classList.add('pop');
+        }
+      }
     }
     refreshSync();
     syncBtn.addEventListener('click', function () {
@@ -220,5 +230,111 @@
       queue.innerHTML = initialQueue;
       refreshSync();
     });
+  }
+
+  /* Motion polish: scroll progress, count-ups, nav active state, light
+     card tilt. Transform/opacity only; tilt is one lerped rAF per card,
+     fine-pointer desktop only. The heartbeat canvas above is untouched. */
+  var progress = document.getElementById('scroll-progress');
+  if (progress && !reduced) {
+    var ticking = false;
+    var updateProgress = function () {
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      var ratio = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+      progress.style.transform = 'scaleX(' + ratio + ')';
+      ticking = false;
+    };
+    window.addEventListener('scroll', function () {
+      if (!ticking) { ticking = true; requestAnimationFrame(updateProgress); }
+    }, { passive: true });
+    updateProgress();
+  }
+
+  function countUp(node) {
+    var first = node.firstChild;
+    if (!first || first.nodeType !== 3) return;
+    var match = /^(\d+)(\/\d+)?$/.exec(first.textContent.trim());
+    if (!match) return;
+    var target = Number(match[1]);
+    if (target === 0 || reduced) return;
+    var suffix = match[2] || '';
+    var start = null;
+    function tick(now) {
+      if (!start) start = now;
+      var t = Math.min(1, (now - start) / 1150);
+      var eased = 1 - Math.pow(1 - t, 4);
+      first.textContent = Math.round(target * eased) + suffix;
+      if (t < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  var countEls = document.querySelectorAll(
+    '.hero-stats strong, .big-stats .num:not(#queuedCount), .eval-num, .col-head .count'
+  );
+  if ('IntersectionObserver' in window && !reduced) {
+    var countIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { countUp(en.target); countIO.unobserve(en.target); }
+      });
+    }, { threshold: 0.4 });
+    countEls.forEach(function (el) { countIO.observe(el); });
+  }
+
+  var navLinks = document.querySelectorAll('nav a[href^="#"]');
+  if ('IntersectionObserver' in window && navLinks.length) {
+    var byId = {};
+    navLinks.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+    var navIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        navLinks.forEach(function (a) { a.classList.remove('is-active'); });
+        if (byId[en.target.id]) byId[en.target.id].classList.add('is-active');
+      });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    Object.keys(byId).forEach(function (id) {
+      var target = document.getElementById(id);
+      if (target) navIO.observe(target);
+    });
+  }
+
+  if (!reduced && fine) {
+    var attachTilt = function (node, maxDeg, lift) {
+      var tx = 0, ty = 0, cx = 0, cy = 0, raf = null, hovering = false;
+      function frame() {
+        cx += (tx - cx) * 0.12;
+        cy += (ty - cy) * 0.12;
+        node.style.transform =
+          'perspective(900px) rotateY(' + (cx * maxDeg).toFixed(2) + 'deg) ' +
+          'rotateX(' + (-cy * maxDeg).toFixed(2) + 'deg) translateY(' +
+          (hovering ? -lift : 0) + 'px)';
+        if (Math.abs(tx - cx) > 0.001 || Math.abs(ty - cy) > 0.001) {
+          raf = requestAnimationFrame(frame);
+        } else {
+          raf = null;
+          if (!hovering) {
+            node.style.transform = '';
+            node.classList.remove('is-tilting');
+          }
+        }
+      }
+      function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+      node.addEventListener('pointermove', function (e) {
+        if (window.innerWidth <= 760) return;
+        var r = node.getBoundingClientRect();
+        tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+        ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
+        hovering = true;
+        node.classList.add('is-tilting');
+        kick();
+      }, { passive: true });
+      node.addEventListener('pointerleave', function () {
+        tx = 0; ty = 0; hovering = false;
+        kick();
+      });
+    };
+    document.querySelectorAll('.case').forEach(function (el) { attachTilt(el, 3, 3); });
+    document.querySelectorAll('.stat').forEach(function (el) { attachTilt(el, 2.4, 3); });
+    var pulseCard = document.querySelector('.pulse-card');
+    if (pulseCard) attachTilt(pulseCard, 1.8, 0);
   }
 })();
